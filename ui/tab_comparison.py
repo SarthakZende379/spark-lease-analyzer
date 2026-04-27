@@ -33,14 +33,14 @@ def render() -> None:
             data=csv,
             file_name="lease_comparison.csv",
             mime="text/csv",
-            use_container_width=True,
+            width="stretch",
         )
     with col_count:
         st.caption(f"{len(df)} lease(s) • {len(df.columns)} fields")
 
     st.dataframe(
         df,
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
         column_config={
             "Monthly Rent": st.column_config.NumberColumn(format="$%.0f"),

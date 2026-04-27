@@ -29,7 +29,6 @@ def render() -> None:
 
     lease_flags = [(l, evaluate_lease(l)) for l in leases]
 
-    # Summary
     n_high = sum(
         1
         for _, flags in lease_flags
@@ -51,15 +50,12 @@ def render() -> None:
 
     st.divider()
 
-    # Sort by worst severity first
     lease_flags.sort(
         key=lambda x: SEVERITY_RANK.get(overall_severity(x[1]), 99)
     )
 
     for lease, flags in lease_flags:
         filtered = [f for f in flags if f.severity in show_severities]
-        # If user filtered to specific severities and this lease has nothing
-        # matching, hide the card entirely
         if flags and not filtered:
             continue
 

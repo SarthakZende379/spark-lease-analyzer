@@ -38,7 +38,7 @@ def render(client: GeminiClient) -> None:
             st.write("")
             if st.button(
                 f"Use sample portfolio ({len(sample_files)})",
-                use_container_width=True,
+                width="stretch",
                 help="Pre-bundled commercial leases for quick demo.",
             ):
                 sources = [(f.name, f.read_bytes()) for f in sample_files]
@@ -54,7 +54,7 @@ def render(client: GeminiClient) -> None:
             + ", ".join(f.name for f in uploaded)
         )
         if st.button(
-            "Process Portfolio", type="primary", use_container_width=True
+            "Process Portfolio", type="primary", width="stretch"
         ):
             sources = [(f.name, f.getvalue()) for f in uploaded]
             _process_sources(sources, client)
@@ -82,10 +82,7 @@ def render(client: GeminiClient) -> None:
                         f"_(category: {f['category']})_"
                     )
 
-                # Retry button — only show if we have the source bytes saved
-                retryable = [
-                    fn for fn, _ in failed_sources
-                ]
+                retryable = [fn for fn, _ in failed_sources]
                 if retryable:
                     st.write("")
                     if st.button(
@@ -117,14 +114,9 @@ def render(client: GeminiClient) -> None:
 def _process_sources(
     sources: list[tuple[str, bytes]], client: GeminiClient
 ) -> None:
-    """Process sources through Gemini and merge results into session state.
-
-    For retries, this removes existing failure records for the filenames
-    being processed so the UI doesn't double-count them.
-    """
+    """Process sources through Gemini and merge results into session state."""
     retrying_filenames = {fn for fn, _ in sources}
 
-    # Remove any existing failure records / saved bytes for these filenames
     st.session_state["failures"] = [
         f
         for f in st.session_state.get("failures", [])
@@ -158,7 +150,6 @@ def _process_sources(
     )
     progress_bar.empty()
 
-    # Merge successes — dedupe by filename
     existing = st.session_state.get("leases", [])
     existing_filenames = {l.source_filename for l in existing}
     new_successes = [
@@ -166,7 +157,6 @@ def _process_sources(
     ]
     st.session_state["leases"] = existing + new_successes
 
-    # Append new failures and their source bytes (for future retry)
     sources_map = dict(sources)
     new_failed_sources = [
         (f["filename"], sources_map[f["filename"]])

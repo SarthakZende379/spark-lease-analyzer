@@ -50,7 +50,6 @@ def render() -> None:
             help="Rent-weighted, expired leases excluded.",
         )
 
-    # Use delta to show "X already expired" without truncation
     delta_text = None
     if kpis["num_expired"]:
         delta_text = (
@@ -62,7 +61,7 @@ def render() -> None:
         "Expiring < 12mo",
         f"{kpis['num_expiring_12mo']}",
         delta=delta_text,
-        delta_color="inverse",  # red because expired is bad
+        delta_color="inverse",
         help="Leases expiring within 365 days.",
     )
 
@@ -91,7 +90,7 @@ def render() -> None:
             margin=dict(l=0, r=0, t=10, b=0),
             xaxis_title=None,
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
         with st.expander(
             f"Detail: {len(cal_df)} lease(s) expiring within 24 months"
@@ -107,7 +106,7 @@ def render() -> None:
                         "filename": "Source",
                     }
                 ),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
                 column_config={
                     "Monthly Rent": st.column_config.NumberColumn(format="$%.0f"),
@@ -122,7 +121,7 @@ def render() -> None:
     rr = rent_roll_df(leases)
     st.dataframe(
         rr,
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
         column_config={
             "Monthly Rent": st.column_config.NumberColumn(format="$%.0f"),

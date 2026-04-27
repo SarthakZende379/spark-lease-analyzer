@@ -2,13 +2,13 @@
 
 Uses the new google-genai SDK.
 
-Models:
-- Extraction: gemini-2.5-flash (10 RPM, 250 RPD on free tier — workhorse).
-- Q&A: gemini-2.5-pro (5 RPM, 100 RPD — reserved for portfolio reasoning).
+Both extraction and Q&A use gemini-2.5-flash. The free tier on this project
+does not have access to gemini-2.5-pro, and Flash is fully capable for
+structured-data Q&A over a small JSON portfolio (this is not a
+reasoning-heavy task). Free-tier limits: 10 RPM, 250 RPD, 250K TPM.
 
-Errors are wrapped in LeaseExtractionError with a category attribute so the
-UI can show appropriate messages. Final error messages are kept clean —
-the raw API response JSON is logged but not surfaced to the user.
+Errors are wrapped in LeaseExtractionError with a category attribute. Final
+error messages are kept clean — raw API JSON is logged but not surfaced.
 """
 from __future__ import annotations
 
@@ -29,12 +29,11 @@ logger = logging.getLogger(__name__)
 PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
 
 EXTRACTION_MODEL = "gemini-2.5-flash"
-QA_MODEL = "gemini-2.5-pro"
+QA_MODEL = "gemini-2.5-flash"
 
 MAX_LEASE_CHARS = 250_000
 
-# Retry tuning: 6 attempts with base 3s gives ~3+6+12+24+48+96 = ~3 min total
-# of retry budget, enough to ride out most transient 503/UNAVAILABLE spikes.
+# 6 attempts with base 3s gives ~3+6+12+24+48+96 = ~3 min retry budget.
 MAX_RETRY_ATTEMPTS = 6
 BASE_RETRY_DELAY_SECONDS = 3.0
 
@@ -180,7 +179,7 @@ class GeminiClient:
     @staticmethod
     def _with_retry(fn: Callable):
         """Call `fn` with exponential backoff. Final errors carry a clean
-        category-specific message — the raw API JSON is logged, not surfaced.
+        category-specific message — raw API JSON is logged, not surfaced.
         """
         last_err: Exception | None = None
         last_was_rate_limit = False
@@ -254,21 +253,18 @@ class GeminiClient:
                     time.sleep(delay)
                     continue
 
-                # Non-retryable, or last attempt — break out for clean message
                 break
 
-        # Surface a clean message based on the last classified error type
         if last_was_rate_limit:
             raise LeaseExtractionError(
-                "Gemini rate limit hit and retries exhausted. Free tier allows "
-                "10 extractions per minute and 5 questions per minute. Wait a "
-                "minute and click Retry.",
+                "Gemini rate limit hit and retries exhausted. The free tier "
+                "allows 10 requests per minute. Wait ~30 seconds and try again.",
                 category="rate_limit",
             ) from last_err
         if last_was_server_busy:
             raise LeaseExtractionError(
-                "Gemini service is temporarily overloaded (502/503). This is "
-                "transient on Google's side. Click Retry in a minute.",
+                "Gemini service is temporarily overloaded. This is transient "
+                "on Google's side. Wait a minute and try again.",
                 category="server_busy",
             ) from last_err
         raise LeaseExtractionError(

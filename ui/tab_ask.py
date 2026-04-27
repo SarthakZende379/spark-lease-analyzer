@@ -1,8 +1,8 @@
 """Tab 5 — Ask Anything: structured-data Q&A over the portfolio JSON.
 
 Sends the full extracted portfolio as JSON plus the user's question to
-Gemini 2.5 Pro. No embeddings, no retrieval — Gemini's 1M-token context is
-big enough to fit a 15-lease portfolio many times over.
+Gemini 2.5 Flash. No embeddings, no retrieval — Flash's 1M-token context
+fits a 15-lease portfolio many times over.
 """
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def render(client: GeminiClient) -> None:
     cols = st.columns(2)
     for i, q in enumerate(SUGGESTED_QUESTIONS):
         with cols[i % 2]:
-            if st.button(q, key=f"sugg_{i}", use_container_width=True):
+            if st.button(q, key=f"sugg_{i}", width="stretch"):
                 st.session_state["pending_question"] = q
 
     pending = st.session_state.get("pending_question", "")
@@ -93,9 +93,9 @@ def _render_qa_error(e: LeaseExtractionError) -> None:
     """Show a category-appropriate error message for Q&A failures."""
     if e.category == "rate_limit":
         st.error(
-            "⏱️ **Q&A rate limit hit.** Gemini 2.5 Pro is capped at "
-            "5 questions per minute on the free tier. Wait ~15 seconds "
-            "and try the same question again."
+            "⏱️ **Rate limit reached.** The free tier allows 10 requests "
+            "per minute across extraction and Q&A combined. Wait ~30 seconds "
+            "and try again."
         )
     elif e.category == "server_busy":
         st.warning(
